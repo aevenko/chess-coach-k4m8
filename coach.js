@@ -15,7 +15,7 @@ const host=document.querySelector(".opts")||document.querySelector(".nav");if(!h
 const sty=document.createElement("style");sty.textContent=`.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(60,140,220,.5)}
 #board .sq{cursor:default}#board.trying{touch-action:none}#board .pc{cursor:grab}#coach{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#coach h3{margin:0 0 6px;font-size:1rem}
 #coach .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#coach textarea{width:100%;min-height:84px;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-#coach .note{color:var(--mut);font-size:.85rem;margin-top:6px}#coach .res{margin-top:8px;min-height:3em}#cEng{margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#cEng h3{margin:0 0 6px;font-size:1rem;display:flex;gap:8px;align-items:baseline}#cDepth{color:var(--mut);font-size:.8rem;font-weight:400;margin-left:auto}#cLines{min-height:5.2em}#cLines .ln{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-variant-numeric:tabular-nums}#cLines .ev{flex:none;min-width:3.6em;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700;font-size:.9rem}#cLines .evw{background:#f3f3f3;color:#1b1b1b;border:1px solid #bbb}#cLines .evb{background:#2a2a2a;color:#fff;border:1px solid #2a2a2a}#cQs .qi{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}#cQs .qq{font-weight:600}#cQs .qa{margin-top:6px;padding:10px;background:#ffe98a;color:#23211d;border-radius:8px;white-space:pre-wrap}#cQs .qw{color:var(--mut);margin-top:4px}#cNew{background:#ffe98a;color:#23211d;border-radius:8px;padding:6px 10px;margin-top:8px;font-weight:600}#coach .rec{background:#cf3d34;color:#fff;border-color:#cf3d34}`;document.head.appendChild(sty);
+#coach .note{color:var(--mut);font-size:.85rem;margin-top:6px}#coach .res{margin-top:8px;min-height:3em}#cEng{margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#cEng h3{margin:0 0 6px;font-size:1rem;display:flex;gap:8px;align-items:baseline}#cDepth{color:var(--mut);font-size:.8rem;font-weight:400;margin-left:auto}#cLines{min-height:5.2em}#cLines .ln{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-variant-numeric:tabular-nums}#cLines .ev{flex:none;min-width:3.6em;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700;font-size:.9rem}#cLines .evw{background:#f3f3f3;color:#1b1b1b;border:1px solid #bbb}#cLines .evb{background:#2a2a2a;color:#fff;border:1px solid #2a2a2a}#cHum{min-height:2.5em}#cHum .hh{color:var(--mut);font-size:.9rem}#cHum .hr{display:flex;gap:10px;align-items:center;padding:3px 0;flex-wrap:wrap}#cHum .hr b{min-width:3.4em}#cHum .hn{color:var(--mut);font-size:.85rem}#cHum .hb{display:inline-flex;width:140px;height:12px;border-radius:6px;overflow:hidden;border:1px solid #999}#cHum .hb i{display:block;height:100%}#cQs .qi{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}#cQs .qq{font-weight:600}#cQs .qa{margin-top:6px;padding:10px;background:#ffe98a;color:#23211d;border-radius:8px;white-space:pre-wrap}#cQs .qw{color:var(--mut);margin-top:4px}#cNew{background:#ffe98a;color:#23211d;border-radius:8px;padding:6px 10px;margin-top:8px;font-weight:600}#coach .rec{background:#cf3d34;color:#fff;border-color:#cf3d34}`;document.head.appendChild(sty);
 const box=document.createElement("div");box.id="coach";box.innerHTML=`
 <div id="cHome"><h3>Тренер</h3><div class="row"><button id="cTry" class="pri">А если так? Попробовать свой ход</button><button id="cAsk">Вопрос тренеру</button></div>
 <div class="note">Фигуры на доске можно двигать мышкой: просто перетащи. «А если так?» считает шахматный движок прямо в браузере, ответ сразу. На вопрос словами тренер отвечает позже, ответ появится прямо здесь, жёлтым.</div></div>
@@ -26,7 +26,7 @@ const box=document.createElement("div");box.id="coach";box.innerHTML=`
 <textarea id="cText" placeholder="Скажи или напиши по-русски: что непонятно, какой ход ты бы сыграл и почему."></textarea>
 <div class="row"><button id="cMic">Говорить</button><button id="cSend" class="pri">Отправить</button><button id="cCancel">Закрыть</button></div><div class="note" id="cMsg"></div></div>`;
 host.insertAdjacentElement("afterend",box);
-const engBox=document.createElement("div");engBox.id="cEng";engBox.innerHTML='<h3>Движок Stockfish: три лучших продолжения<span id="cDepth"></span></h3><div id="cLines"></div><div class="note" style="color:var(--mut);font-size:.8rem;margin-top:4px">Плюс значит лучше у белых, минус лучше у чёрных.</div>';
+const engBox=document.createElement("div");engBox.id="cEng";engBox.innerHTML='<h3>Движок Stockfish: три лучших продолжения<span id="cDepth"></span></h3><div id="cLines"></div><div class="note" style="color:var(--mut);font-size:.8rem;margin-top:4px">Плюс значит лучше у белых, минус лучше у чёрных.</div><h3 style="margin-top:12px">Как играли мастера</h3><div id="cHum"></div><div class="note" style="color:var(--mut);font-size:.8rem;margin-top:4px">База партий мастеров Lichess. Полоска: сколько выиграли белые, сколько ничьих, сколько выиграли чёрные.</div>';
 const rightCol=document.querySelector(".main")&&document.querySelector(".main").children[1];if(rightCol)rightCol.insertBefore(engBox,rightCol.firstChild);else box.insertAdjacentElement("beforebegin",engBox);
 const show=id=>["cHome","cTryP","cAskP"].forEach(x=>$(x).hidden=x!==id);
 
@@ -58,7 +58,23 @@ async function live(fen){if(fen===liveFen)return;liveFen=fen;
   if(fen!==liveFen)return;for(let k=queue.length-1;k>=0;k--)if(queue[k].live)queue.splice(k,1);
   if(curJob&&curJob.live)eng.postMessage("stop");
   queue.push({fen,mpv:3,live:true,onInfo:drawLive,done(c){if(c.lines[1]&&(c.lines[1].depth||0)>=16)liveCache[fen]=c;drawLive(c)}});runQ()}
-function syncLive(){try{live(tryOn&&game?game.fen():coachCtx().fen)}catch(e){}}
+// how people played: master games from the Lichess opening database for the position on the board
+const humCache={};let humFen="",humT=null;
+function drawHum(fen,j){if(fen!==humFen)return;const box=$("cHum");box.textContent="";
+  if(j==="quiz"){box.textContent="Сначала найди ход сам.";return}
+  if(j==="err"){box.textContent="База партий сейчас не отвечает. Попробуй позже.";return}
+  const tot=j.white+j.draws+j.black;if(!tot||!j.moves||!j.moves.length){box.textContent="В базе мастеров такой позиции нет. Здесь уже своя игра: смотри линии движка.";return}
+  const h=document.createElement("div");h.className="hh";h.textContent="Партий мастеров с этой позицией: "+tot+".";box.appendChild(h);
+  j.moves.slice(0,5).forEach(m=>{const n=m.white+m.draws+m.black,row=document.createElement("div");row.className="hr";
+    const a=document.createElement("b");a.textContent=fig(m.san);row.appendChild(a);
+    const c=document.createElement("span");c.className="hn";c.textContent=n+" парт.";row.appendChild(c);
+    const bar=document.createElement("span");bar.className="hb";[["#f3f3f3",m.white],["#9a9a9a",m.draws],["#2a2a2a",m.black]].forEach(([col,v])=>{const s=document.createElement("i");s.style.cssText="background:"+col+";width:"+(100*v/n)+"%";bar.appendChild(s)});row.appendChild(bar);
+    const t=document.createElement("span");t.className="hn";t.textContent="белые "+Math.round(100*m.white/n)+"%, ничья "+Math.round(100*m.draws/n)+"%, чёрные "+Math.round(100*m.black/n)+"%";row.appendChild(t);box.appendChild(row)})}
+function human(fen){if(fen===humFen)return;humFen=fen;clearTimeout(humT);
+  if(typeof quiz!=="undefined"&&quiz!==null&&!tryOn){drawHum(fen,"quiz");return}
+  if(humCache[fen]){drawHum(fen,humCache[fen]);return}$("cHum").textContent="Смотрю базу партий...";
+  humT=setTimeout(async()=>{try{const r=await fetch("https://explorer.lichess.ovh/masters?topGames=0&moves=6&fen="+encodeURIComponent(fen));if(!r.ok)throw 0;const j=await r.json();humCache[fen]=j;drawHum(fen,j)}catch(e){drawHum(fen,"err")}},500)}
+function syncLive(){try{const f=tryOn&&game?game.fen():coachCtx().fen;live(f);human(f)}catch(e){}}
 
 // ---------- try mode ----------
 let Chess=null,game=null,sel=null,tryOn=false,busy=false,lastMv=null,startLabel="";
