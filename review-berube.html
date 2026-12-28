@@ -171,7 +171,7 @@ function draw(fen,from,to,cls,arrows){
     const s=String.fromCharCode(97+7-x)+(y+1),p=pos[s],dark=((7-x)+(y+1))%2===1;
     h+=`<div class="sq ${dark?"d":"l"}${s===from||s===to?" hl":""}${s===sel?" sel":""}" data-s="${s}">`;
     if(x===0)h+=`<span class="co r">${y+1}</span>`;if(y===7)h+=`<span class="co f">${s[0]}</span>`;
-    if(p)h+=`<span class="pc ${p===p.toUpperCase()?"w":"b"}">${G[p.toUpperCase()]}\uFE0E</span>`;
+    if(p)h+=`<span class="pc ${p===p.toUpperCase()?"w":"b"} p-${p.toUpperCase()}">${G[p.toUpperCase()]}\uFE0E</span>`;
     if(s===to&&cls)h+=`<span class="badge c-${cls}">${SYM[cls]}</span>`;
     h+="</div>";
   }
@@ -248,6 +248,6 @@ function coachCtx(){if(vr){const v=PL[vr.pi].vars[vr.vi],s=v.s[vr.step];return{f
  if(cur<0)return{fen:DATA.start,label:"начальная позиция"};return{fen:PL[cur].fen,label:"после "+mvLabel(PL[cur])}}
 function coachResume(){render()}
 </script>
-<script src="config.js"></script><script src="coach.js"></script>
+<link rel="stylesheet" href="site.css"><script src="config.js"></script><script src="coach.js"></script>
 </body>
 </html>

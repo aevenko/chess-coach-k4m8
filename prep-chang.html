@@ -143,7 +143,7 @@ function parse(fen){const m={};fen.split(" ")[0].split("/").forEach((row,i)=>{le
 function draw(fen,from,to){const pos=parse(fen);let h="";
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){const s=String.fromCharCode(97+7-x)+(y+1),p=pos[s],dark=((7-x)+(y+1))%2===1;
     h+=`<div class="sq ${dark?"d":"l"}${s===from||s===to?" hl":""}" data-s="${s}">`;if(x===0)h+=`<span class="co r">${y+1}</span>`;if(y===7)h+=`<span class="co f">${s[0]}</span>`;
-    if(p)h+=`<span class="pc ${p===p.toUpperCase()?"w":"b"}">${G[p.toUpperCase()]}\uFE0E</span>`;h+="</div>"}
+    if(p)h+=`<span class="pc ${p===p.toUpperCase()?"w":"b"} p-${p.toUpperCase()}">${G[p.toUpperCase()]}\uFE0E</span>`;h+="</div>"}
   $("board").innerHTML=h}
 function pickVoice(){const vs=S.getVoices().filter(v=>/^ru/i.test(v.lang));if(!vs.length)return null;
   return vs.find(v=>v.localService&&/Enhanced|Premium|Natural/i.test(v.name))||vs.find(v=>/Google/.test(v.name))||vs.find(v=>/Milena|Yuri|Katya|Irina|Pavel|Svetlana|Dmitry/.test(v.name))||vs[0]}
@@ -174,6 +174,6 @@ render();
 function coachCtx(){const L=DATA.lines[li],s=st>=0?L.s[st]:null;return{fen:s?s.fen:START,label:L.t+(s?", после "+s.l:", начало")}}
 function coachResume(){render()}
 </script>
-<script src="config.js"></script><script src="coach.js"></script>
+<link rel="stylesheet" href="site.css"><script src="config.js"></script><script src="coach.js"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Шахматный тренер Кирилла</title>
+<link rel="stylesheet" href="site.css">
 <style>
 :root{--bg:#f4f1ea;--card:#fffdf8;--ink:#23211d;--mut:#6d675c;--line:#e0d9c9;--acc:#2f6b4f;--sqL:#ece5d2;--sqD:#7d9a78}
 @media (prefers-color-scheme:dark){:root{--bg:#191b19;--card:#232623;--ink:#ece9e1;--mut:#a09a8d;--line:#3a3e39;--acc:#7cc49c;--sqL:#cfc8b4;--sqD:#5f7d5c}}
@@ -63,7 +64,7 @@ const G={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"},S=window.speechSynthes
 function board(fen){const m={};fen.split(" ")[0].split("/").forEach((row,i)=>{let f=0;for(const ch of row){if(/\d/.test(ch))f+=+ch;else{m[String.fromCharCode(97+f)+(8-i)]=ch;f++}}});
   const el=document.createElement("div");el.className="mb";
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){const s=String.fromCharCode(97+7-x)+(y+1),p=m[s],d=document.createElement("div");d.className=((7-x)+(y+1))%2===1?"d":"l";
-    if(p){const sp=document.createElement("span");sp.className=p===p.toUpperCase()?"w":"b";sp.textContent=G[p.toUpperCase()]+"\uFE0E";d.appendChild(sp)}el.appendChild(d)}return el}
+    if(p){const sp=document.createElement("span");sp.className="pc "+(p===p.toUpperCase()?"w":"b")+" p-"+p.toUpperCase();sp.textContent=G[p.toUpperCase()]+"\uFE0E";d.appendChild(sp)}el.appendChild(d)}return el}
 function speak(t,btn){if(!S)return;if(S.speaking){S.cancel();return}const vs=S.getVoices().filter(v=>/^ru/i.test(v.lang)),v=vs.find(x=>/Google/.test(x.name))||vs[0];
   (t.match(/[^.!?]+[.!?]*/g)||[t]).forEach(s=>{const u=new SpeechSynthesisUtterance(s.trim());u.lang="ru-RU";if(v)u.voice=v;S.speak(u)})}
 function local(){try{return JSON.parse(localStorage.getItem("coachQ")||"[]")}catch(e){return[]}}
