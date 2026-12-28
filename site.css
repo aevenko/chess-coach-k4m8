@@ -14,3 +14,4 @@
 .pc.b.p-B{background-image:url(pieces/bB.svg)}
 .pc.b.p-N{background-image:url(pieces/bN.svg)}
 .pc.b.p-P{background-image:url(pieces/bP.svg)}
+.bwrap .board{position:absolute;inset:0;width:auto;height:auto}
