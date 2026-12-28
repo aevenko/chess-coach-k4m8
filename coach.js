@@ -51,7 +51,7 @@ function drawLive(c){if(c.key!==liveKey||!Chess)return;const box=$("cLines");box
     const t=document.createElement("span");t.textContent=fig(numbered(c.fen,pvSan(c.fen,L.pv,9)));row.appendChild(t);box.appendChild(row)});
   $("cDepth").textContent=dep?"глубина "+dep:""}
 async function live(fen,qz){const key=fen+(qz?"|q":"");if(key===liveKey)return;liveKey=key;liveFen=fen;
-  if(qz){$("cLines").textContent="Сначала найди ход сам. Линии движка появятся после ответа.";$("cDepth").textContent="";return}
+  if(qz){$("cLines").textContent="Здесь задание «найди ход». Сначала найди ход сам, линии движка появятся после ответа.";$("cDepth").textContent="";return}
   if(liveCache[fen]){liveCache[fen].key=key;drawLive(liveCache[fen]);return}
   $("cLines").textContent="Считаю...";$("cDepth").textContent="";
   try{if(!Chess)Chess=(await import("./vendor/chess.js")).Chess;await engine()}catch(e){$("cLines").textContent="Движок не загрузился.";return}
@@ -74,7 +74,7 @@ function human(fen,qz){const key=fen+(qz?"|q":"");if(key===humKey)return;humKey=
   if(qz){drawHum(fen,"quiz");return}
   if(humCache[fen]){drawHum(fen,humCache[fen]);return}$("cHum").textContent="Смотрю базу партий...";
   humT=setTimeout(async()=>{try{const r=await fetch("https://explorer.lichess.ovh/masters?topGames=0&moves=6&fen="+encodeURIComponent(fen));if(!r.ok)throw 0;const j=await r.json();humCache[fen]=j;drawHum(fen,j)}catch(e){drawHum(fen,"err")}},500)}
-function syncLive(){try{const f=tryOn&&game?game.fen():coachCtx().fen,qz=!tryOn&&typeof quiz!=="undefined"&&quiz!==null;live(f,qz);human(f,qz)}catch(e){}}
+function syncLive(){try{const f=tryOn&&game?game.fen():coachCtx().fen,tr=$("train"),pre=!tryOn&&typeof PL!=="undefined"&&typeof cur!=="undefined"&&!vr&&tr&&tr.checked&&PL[cur+1]&&PL[cur+1].quiz&&!solved[cur+1],qz=(!tryOn&&typeof quiz!=="undefined"&&quiz!==null)||!!pre;live(f,qz);human(f,qz)}catch(e){}}
 
 // ---------- try mode ----------
 let Chess=null,game=null,sel=null,tryOn=false,busy=false,lastMv=null,startLabel="";
