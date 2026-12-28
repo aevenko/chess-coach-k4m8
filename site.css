@@ -15,3 +15,17 @@
 .pc.b.p-N{background-image:url(pieces/bN.svg)}
 .pc.b.p-P{background-image:url(pieces/bP.svg)}
 .bwrap .board{position:absolute;inset:0;width:auto;height:auto}
+@media (max-width:820px){
+.main{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px}
+.main>div:not([id]):not([class]){display:contents}
+.main .boardrow,.main .bwrap{order:1}
+.main .nav{order:2}
+.main #panel,.main div:has(> #ttl),.main #spnote{order:3}
+.main #txt{order:4}
+.main #chips{order:5}
+.main .opts{order:6}
+.main #coach{order:7}
+.main #cEng{order:8}
+.main #moves{order:9}
+.main>div>*{order:10;margin-top:0!important;margin-bottom:0!important}
+}
