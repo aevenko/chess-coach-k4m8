@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Шахматный тренер Кирилла</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#23211d;--mut:#6d675c;--line:#e0d9c9;--acc:#2f6b4f;--sqL:#ece5d2;--sqD:#7d9a78}
+@media (prefers-color-scheme:dark){:root{--bg:#191b19;--card:#232623;--ink:#ece9e1;--mut:#a09a8d;--line:#3a3e39;--acc:#7cc49c;--sqL:#cfc8b4;--sqD:#5f7d5c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:.2em 0 .1em}h2{font-size:1.15rem;margin:1.4em 0 .5em}
+.sub{color:var(--mut);margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+a.tile{display:block;text-decoration:none;color:inherit}a.tile:hover{border-color:var(--acc)}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;color:#fff;background:var(--acc);border-radius:999px;padding:1px 10px;margin-bottom:6px}
+@media (prefers-color-scheme:dark){.tag{color:#10200f}}
+.tile b{font-size:1.1rem}.k{color:var(--mut);font-size:.9rem}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.q{display:grid;grid-template-columns:170px 1fr;gap:14px;margin-bottom:12px}
+@media (max-width:560px){.q{grid-template-columns:1fr}.q .mb{max-width:220px}}
+.mb{aspect-ratio:1/1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.mb div{display:flex;align-items:center;justify-content:center;container-type:size}.mb .l{background:var(--sqL)}.mb .d{background:var(--sqD)}
+.mb span{font-size:78cqh;line-height:1;font-family:"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols2","DejaVu Sans",sans-serif}
+.mb .w{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,1px 1px 0 #333,-1px 1px 0 #333,1px -1px 0 #333,-1px -1px 0 #333}.mb .b{color:#1b1b1b;text-shadow:0 0 1px #fff}
+.qt{font-weight:600}.ans{margin-top:8px;padding:10px;border-left:4px solid var(--acc);background:var(--bg);border-radius:0 8px 8px 0;white-space:pre-wrap}
+.wait{margin-top:8px;color:var(--mut)}
+ul.how{margin:.2em 0;padding-left:1.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Шахматный тренер Кирилла</h1>
+<p class="sub">Разборы партий, подготовка к соперникам и вопросы тренеру. Всё в одном месте.</p>
+
+<h2>Сейчас в работе</h2>
+<div class="grid">
+  <a class="card tile" href="prep-chang.html"><span class="tag">Подготовка</span><br><b>Чёрными против Alexander R. Z. Chang (1936)</b>
+    <div class="k">Tournoi du Père-Noël 2026, 2-й тур, понедельник 28 декабря, 11:00. Русская партия: твои варианты на доске.</div></a>
+  <a class="card tile" href="review-berube.html"><span class="tag">Разбор партии</span><br><b>Maximilien Bérubé (2066) и Кирилл, 1:0</b>
+    <div class="k">1-й тур, 27 декабря. Комментарий к каждому ходу, варианты «а если бы», шесть заданий «найди ход».</div></a>
+</div>
+
+<h2>Мои вопросы тренеру</h2>
+<div id="qs"><div class="card k">Вопросов пока нет. Открой разбор или подготовку, нажми «Вопрос тренеру» под доской и скажи вопрос вслух.</div></div>
+
+<h2>Как этим пользоваться</h2>
+<div class="card">
+  <ul class="how">
+    <li><b>Слушать.</b> На каждой странице есть кнопка «Слушать» и галочка «Читать комментарии вслух».</li>
+    <li><b>А если так?</b> Под доской нажми «Попробовать свой ход» и сыграй то, что хотел. Шахматный движок сразу скажет, хороший ли это ход и что ответит соперник.</li>
+    <li><b>Вопрос тренеру.</b> Нажми «Вопрос тренеру», потом «Говорить», и скажи по-русски, что непонятно. Вопрос запомнит позицию, в которой ты его задал.</li>
+  </ul>
+  <p class="k" style="margin:.8em 0 0">На вопросы словами отвечает ИИ-тренер (Claude), не человек. Ответ приходит не сразу, обычно в тот же день. Папа видит все вопросы и ответы.</p>
+</div>
+</div>
+<script>
+const G={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"},S=window.speechSynthesis;
+function board(fen){const m={};fen.split(" ")[0].split("/").forEach((row,i)=>{let f=0;for(const ch of row){if(/\d/.test(ch))f+=+ch;else{m[String.fromCharCode(97+f)+(8-i)]=ch;f++}}});
+  const el=document.createElement("div");el.className="mb";
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const s=String.fromCharCode(97+7-x)+(y+1),p=m[s],d=document.createElement("div");d.className=((7-x)+(y+1))%2===1?"d":"l";
+    if(p){const sp=document.createElement("span");sp.className=p===p.toUpperCase()?"w":"b";sp.textContent=G[p.toUpperCase()]+"\uFE0E";d.appendChild(sp)}el.appendChild(d)}return el}
+function speak(t,btn){if(!S)return;if(S.speaking){S.cancel();return}const vs=S.getVoices().filter(v=>/^ru/i.test(v.lang)),v=vs.find(x=>/Google/.test(x.name))||vs[0];
+  (t.match(/[^.!?]+[.!?]*/g)||[t]).forEach(s=>{const u=new SpeechSynthesisUtterance(s.trim());u.lang="ru-RU";if(v)u.voice=v;S.speak(u)})}
+function local(){try{return JSON.parse(localStorage.getItem("coachQ")||"[]")}catch(e){return[]}}
+async function load(){let ans={};try{const r=await fetch("answers.json?t="+Date.now(),{cache:"no-store"});if(r.ok)ans=(await r.json()).answers||{}}catch(e){}
+  const items={};local().forEach(q=>items[q.id]={id:q.id,q:q.text,label:q.label,fen:q.fen,at:q.at});
+  Object.keys(ans).forEach(id=>{const a=ans[id];items[id]=Object.assign(items[id]||{id,q:a.q,label:a.label,fen:a.fen,at:a.at},{a:a.a,sp:a.sp})});
+  const list=Object.values(items).sort((x,y)=>Number(y.id)-Number(x.id));if(!list.length)return;
+  const box=document.getElementById("qs");box.textContent="";
+  list.forEach(it=>{const c=document.createElement("div");c.className="card q";
+    if(it.fen&&/^[1-8pnbrqkPNBRQK\/]+ /.test(it.fen+" "))c.appendChild(board(it.fen));else c.appendChild(document.createElement("div"));
+    const r=document.createElement("div"),q=document.createElement("div");q.className="qt";q.textContent=it.q||"";r.appendChild(q);
+    const k=document.createElement("div");k.className="k";k.textContent=(it.label?"Позиция: "+it.label+". ":"")+(it.at||"");r.appendChild(k);
+    if(it.a){const a=document.createElement("div");a.className="ans";a.textContent=it.a;r.appendChild(a);
+      if(S){const b=document.createElement("button");b.textContent="Слушать ответ";b.style.marginTop="8px";b.onclick=()=>speak(it.sp||it.a);r.appendChild(b)}}
+    else{const w=document.createElement("div");w.className="wait";w.textContent="Вопрос отправлен. Тренер ответит позже.";r.appendChild(w)}
+    c.appendChild(r);box.appendChild(c)})}
+load();addEventListener("pagehide",()=>{if(S)S.cancel()});
+</script>
+</body>
+</html>

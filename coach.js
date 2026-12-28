@@ -1,0 +1,93 @@
+// Chess coach helpers for Kirill's site: "try your own move" with a browser engine, and voice questions to the coach.
+(function(){
+const CFG=window.COACH_CFG||{},FIGS={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘"},$=id=>document.getElementById(id);
+const fig=s=>s.replace(/[KQRBN]/g,c=>FIGS[c]);
+const FILE={a:"а",b:"бэ",c:"цэ",d:"дэ",e:"е",f:"эф",g:"жэ",h:"аш"},PN={K:"король",Q:"ферзь",R:"ладья",B:"слон",N:"конь"};
+function sanSp(s){s=s.replace(/[!?]+$/,"");let suf="";if(s.endsWith("#")){suf=", мат";s=s.slice(0,-1)}else if(s.endsWith("+")){suf=", шах";s=s.slice(0,-1)}
+  if(s==="O-O")return"короткая рокировка"+suf;if(s==="O-O-O")return"длинная рокировка"+suf;
+  const m=s.match(/^([KQRBN])?([a-h])?([1-8])?(x)?([a-h])([1-8])(=[QRBN])?$/);if(!m)return s;const p=[];
+  if(m[1]){p.push(PN[m[1]]);if(m[2])p.push(FILE[m[2]])}else if(m[2])p.push("пешка "+FILE[m[2]]);if(m[4])p.push("берёт на");p.push(FILE[m[5]]+" "+m[6]);return p.join(" ")+suf}
+const win=cp=>50+50*(2/(1+Math.exp(-0.00368208*Math.max(-10000,Math.min(10000,cp))))-1);
+const evTxt=e=>e.mate!=null?(e.mate>0?"мат белыми в "+e.mate:"мат чёрными в "+(-e.mate)):(e.cp>=0?"+":"")+(e.cp/100).toFixed(1);
+
+// ---------- UI ----------
+const host=document.querySelector(".opts")||document.querySelector(".nav");if(!host||typeof coachCtx!=="function")return;
+const st=document.createElement("style");st.textContent=`.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(60,140,220,.5)}
+#coach{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#coach h3{margin:0 0 6px;font-size:1rem}
+#coach .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#coach textarea{width:100%;min-height:84px;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#coach .note{color:var(--mut);font-size:.85rem;margin-top:6px}#coach .res{margin-top:8px;min-height:3em}#coach .rec{background:#cf3d34;color:#fff;border-color:#cf3d34}`;document.head.appendChild(st);
+const box=document.createElement("div");box.id="coach";box.innerHTML=`
+<div id="cHome"><h3>Тренер</h3><div class="row"><button id="cTry" class="pri">А если так? Попробовать свой ход</button><button id="cAsk">Вопрос тренеру</button></div>
+<div class="note">«А если так?» считает шахматный движок прямо в браузере, ответ сразу. На вопрос словами тренер отвечает позже.</div></div>
+<div id="cTryP" hidden><h3>А если так?</h3><div id="cTryS">Сделай ход на доске: нажми на фигуру, потом на поле.</div><div class="res" id="cRes"></div>
+<div class="row"><button id="cReply">Сыграть ответ соперника</button><button id="cUndo">Ход назад</button><button id="cAsk2">Спросить тренера про эту позицию</button><button id="cBack" class="pri">Вернуться к разбору</button></div></div>
+<div id="cAskP" hidden><h3>Вопрос тренеру</h3><div class="note" id="cCtx"></div>
+<textarea id="cText" placeholder="Скажи или напиши по-русски: что непонятно, какой ход ты бы сыграл и почему."></textarea>
+<div class="row"><button id="cMic">Говорить</button><button id="cSend" class="pri">Отправить</button><button id="cCancel">Закрыть</button></div><div class="note" id="cMsg"></div></div>`;
+host.insertAdjacentElement("afterend",box);
+const show=id=>["cHome","cTryP","cAskP"].forEach(x=>$(x).hidden=x!==id);
+
+// ---------- engine ----------
+let eng=null,engReady=null,job=null;const cache={};
+function engine(){if(engReady)return engReady;engReady=new Promise((res,rej)=>{try{eng=new Worker("engine/stockfish-19-lite-single.js")}catch(e){rej(e);return}
+  eng.onerror=e=>rej(e);eng.onmessage=ev=>{const l=String(ev.data);if(l==="uciok"){eng.postMessage("isready")}else if(l==="readyok"){res()}else if(job)job.line(l)};eng.postMessage("uci")});return engReady}
+function analyse(fen,ms){if(cache[fen])return Promise.resolve(cache[fen]);return engine().then(()=>new Promise(res=>{const white=fen.split(" ")[1]==="w";let last=null;
+  job={line(l){if(l.startsWith("info")&&l.includes(" pv ")&&!l.includes("upperbound")&&!l.includes("lowerbound")){const m=l.match(/score (cp|mate) (-?\d+)/);if(m){const v=+m[2]*(white?1:-1);last={cp:m[1]==="cp"?v:(v>0?10000:-10000),mate:m[1]==="mate"?v:null,pv:l.split(" pv ")[1].trim().split(" ")}}}
+    else if(l.startsWith("bestmove")){job=null;const r=last||{cp:0,mate:null,pv:[]};cache[fen]=r;res(r)}}};
+  eng.postMessage("position fen "+fen);eng.postMessage("go movetime "+ms)}))}
+
+// ---------- try mode ----------
+let Chess=null,game=null,sel=null,tryOn=false,busy=false,lastMv=null,startLabel="";
+async function startTry(){const c=coachCtx();startLabel=c.label;$("cTryS").textContent="Загружаю движок...";show("cTryP");$("cRes").textContent="";
+  try{if(!Chess)Chess=(await import("./vendor/chess.js")).Chess;game=new Chess(c.fen);await engine()}catch(e){$("cTryS").textContent="Движок не загрузился. Проверь интернет и обнови страницу.";return}
+  tryOn=true;sel=null;lastMv=null;if(window.speechSynthesis)speechSynthesis.cancel();redraw();prompt();analyse(game.fen(),1500)}
+function prompt(){$("cTryS").textContent=(game.isGameOver()?"Партия в этой позиции закончена.":"Ход "+(game.turn()==="w"?"белых":"чёрных")+". Нажми на фигуру, потом на поле.")}
+function redraw(){window.draw(game.fen(),lastMv&&lastMv.from,lastMv&&lastMv.to);if(sel){const q=document.querySelector('#board [data-s="'+sel+'"]');if(q)q.classList.add("sel")}const a=$("arr");if(a)a.innerHTML=""}
+function pvSan(fen,pv,n){const g=new Chess(fen),out=[];for(const u of pv.slice(0,n)){try{const m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});out.push(m.san)}catch(e){break}}return out}
+async function judge(before,mv){busy=true;$("cRes").textContent="Считаю...";const a=await analyse(before,1500),b=await analyse(game.fen(),1500);busy=false;if(!tryOn)return;
+  const white=before.split(" ")[1]==="w",sg=white?1:-1,loss=(win(a.cp)-win(b.cp))*sg,bestU=a.pv[0]||"",played=mv.from+mv.to+(mv.promotion||""),bestS=pvSan(before,a.pv,1)[0]||"";
+  let v;if(played===bestU||loss<2)v="Отличный ход.";else if(loss<5)v="Хороший ход.";else if(loss<10)v="Неточность.";else if(loss<20)v="Ошибка.";else v="Грубая ошибка.";
+  const better=(played!==bestU&&loss>=5&&bestS)?" Сильнее было "+bestS+".":"";const rep=pvSan(game.fen(),b.pv,6);
+  let who=b.mate!=null?"":(Math.abs(b.cp)<30?"Позиция равная.":(b.cp>0?"Лучше у белых.":"Лучше у чёрных."));
+  const line=rep.length?" Лучший ответ соперника: "+rep[0]+"."+(rep.length>1?" Дальше возможно: "+rep.slice(1).join(" ")+".":""):"";
+  const txt=mv.san+". "+v+better+" Оценка: "+evTxt(b)+". "+who+line;
+  $("cRes").textContent=fig(txt);
+  const au=$("auto");if(au&&au.checked&&typeof window.speak==="function"){window.speak((sanSp(mv.san)+". "+v+(better?" Сильнее было "+sanSp(bestS)+".":"")+" "+who+(rep.length?" Лучший ответ соперника: "+sanSp(rep[0])+".":"")))}}
+function userMove(from,to){const before=game.fen();let mv;try{mv=game.move({from,to,promotion:"q"})}catch(e){return false}lastMv=mv;sel=null;redraw();prompt();judge(before,mv);return true}
+$("board").addEventListener("click",e=>{if(!tryOn)return;e.stopPropagation();if(busy)return;const q=e.target.closest(".sq");if(!q||!q.dataset.s)return;const s=q.dataset.s,p=game.get(s);
+  if(sel&&sel!==s&&userMove(sel,s))return;sel=(p&&p.color===game.turn())?s:null;redraw()},true);
+$("cTry").onclick=startTry;
+$("cUndo").onclick=()=>{if(busy||!game)return;const u=game.undo();if(!u)return;const h=game.history({verbose:true});lastMv=h.length?h[h.length-1]:null;sel=null;redraw();prompt();$("cRes").textContent=""};
+$("cReply").onclick=async()=>{if(busy||!game||game.isGameOver())return;busy=true;$("cRes").textContent="Считаю...";const r=await analyse(game.fen(),1500);busy=false;const u=r.pv[0];if(!u)return;
+  try{lastMv=game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"})}catch(e){return}sel=null;redraw();prompt();$("cRes").textContent=fig("Соперник отвечает "+lastMv.san+". Оценка: "+evTxt(r)+". Твой ход.");analyse(game.fen(),1500)};
+function endTry(){tryOn=false;sel=null;show("cHome");coachResume()}
+$("cBack").onclick=endTry;
+addEventListener("keydown",e=>{if(tryOn&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.stopImmediatePropagation();e.preventDefault()}},true);
+document.querySelectorAll(".nav button,#tabs,#chips,#moves,#graph,[data-go]").forEach(el=>el.addEventListener("click",()=>{if(tryOn){tryOn=false;sel=null;show("cHome")}},true));
+
+// ---------- ask the coach ----------
+let askCtx=null,rec=null,recOn=false,baseTxt="";
+function openAsk(){const c=coachCtx();askCtx={label:c.label,fen:c.fen};
+  if(tryOn&&game){const h=game.history();askCtx={label:startLabel+(h.length?"; свои ходы: "+h.join(" "):""),fen:game.fen()}}
+  $("cCtx").textContent="Вопрос будет про позицию: "+fig(askCtx.label)+".";$("cMsg").textContent="";show("cAskP");$("cText").focus()}
+$("cAsk").onclick=openAsk;$("cAsk2").onclick=openAsk;
+$("cCancel").onclick=()=>{stopRec();show(tryOn?"cTryP":"cHome")};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){$("cMic").hidden=true}
+function stopRec(){if(rec&&recOn){try{rec.stop()}catch(e){}}recOn=false;$("cMic").classList.remove("rec");$("cMic").textContent="Говорить"}
+$("cMic").onclick=()=>{if(recOn){stopRec();return}if(window.speechSynthesis)speechSynthesis.cancel();
+  rec=new SR();rec.lang="ru-RU";rec.interimResults=true;rec.continuous=true;baseTxt=$("cText").value?$("cText").value.trim()+" ":"";
+  rec.onresult=ev=>{let fin="",tmp="";for(let i=0;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)fin+=r[0].transcript+" ";else tmp+=r[0].transcript}$("cText").value=baseTxt+fin+tmp};
+  rec.onerror=ev=>{$("cMsg").textContent=ev.error==="not-allowed"?"Разреши доступ к микрофону в браузере (значок слева от адреса сайта).":"Микрофон не сработал. Можно написать вопрос текстом.";stopRec()};
+  rec.onend=()=>{recOn=false;$("cMic").classList.remove("rec");$("cMic").textContent="Говорить"};
+  try{rec.start();recOn=true;$("cMic").classList.add("rec");$("cMic").textContent="Стоп (идёт запись)";$("cMsg").textContent="Говори, я записываю."}catch(e){$("cMsg").textContent="Микрофон не запустился."}};
+function loadQ(){try{return JSON.parse(localStorage.getItem("coachQ")||"[]")}catch(e){return[]}}
+function saveQ(a){try{localStorage.setItem("coachQ",JSON.stringify(a.slice(-100)))}catch(e){}}
+async function flush(){if(!CFG.url||window.claude)return;const a=loadQ();for(const q of a){if(q.sent)continue;
+  const text=["Вопрос Кирилла тренеру:",q.text,"","Страница: "+q.page,"Позиция: "+q.label,"FEN: "+q.fen,"Номер вопроса: "+q.id,"Время: "+q.at].join("\n");
+  try{await fetch(CFG.url,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({key:CFG.key,id:"chess-"+q.id,subject:"Шахматы: вопрос Кирилла тренеру",text})});q.sent=1;saveQ(a)}catch(e){break}}}
+$("cSend").onclick=()=>{stopRec();const text=$("cText").value.trim();if(text.length<3){$("cMsg").textContent="Сначала скажи или напиши вопрос.";return}
+  const a=loadQ();a.push({id:String(Date.now()),text,page:document.title,file:location.pathname.split("/").pop()||"index.html",label:askCtx.label,fen:askCtx.fen,at:new Date().toLocaleString("ru-RU")});saveQ(a);flush();
+  $("cText").value="";$("cMsg").textContent="Вопрос отправлен. Тренер ответит позже, ответ появится на главной странице в разделе «Мои вопросы».";};
+addEventListener("online",flush);flush();
+})();
