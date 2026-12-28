@@ -12,13 +12,14 @@ const evTxt=e=>e.mate!=null?(e.mate>0?"мат белыми в "+e.mate:"мат �
 
 // ---------- UI ----------
 const host=document.querySelector(".opts")||document.querySelector(".nav");if(!host||typeof coachCtx!=="function")return;
-const st=document.createElement("style");st.textContent=`.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(60,140,220,.5)}
+const sty=document.createElement("style");sty.textContent=`.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(60,140,220,.5)}
 #coach{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#coach h3{margin:0 0 6px;font-size:1rem}
 #coach .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#coach textarea{width:100%;min-height:84px;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-#coach .note{color:var(--mut);font-size:.85rem;margin-top:6px}#coach .res{margin-top:8px;min-height:3em}#coach .rec{background:#cf3d34;color:#fff;border-color:#cf3d34}`;document.head.appendChild(st);
+#coach .note{color:var(--mut);font-size:.85rem;margin-top:6px}#coach .res{margin-top:8px;min-height:3em}#cQs .qi{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}#cQs .qq{font-weight:600}#cQs .qa{margin-top:6px;padding:10px;background:#ffe98a;color:#23211d;border-radius:8px;white-space:pre-wrap}#cQs .qw{color:var(--mut);margin-top:4px}#cNew{background:#ffe98a;color:#23211d;border-radius:8px;padding:6px 10px;margin-top:8px;font-weight:600}#coach .rec{background:#cf3d34;color:#fff;border-color:#cf3d34}`;document.head.appendChild(sty);
 const box=document.createElement("div");box.id="coach";box.innerHTML=`
 <div id="cHome"><h3>Тренер</h3><div class="row"><button id="cTry" class="pri">А если так? Попробовать свой ход</button><button id="cAsk">Вопрос тренеру</button></div>
-<div class="note">«А если так?» считает шахматный движок прямо в браузере, ответ сразу. На вопрос словами тренер отвечает позже.</div></div>
+<div class="note">«А если так?» считает шахматный движок прямо в браузере, ответ сразу. На вопрос словами тренер отвечает позже, ответ появится прямо здесь, жёлтым.</div></div>
+<div id="cNew" hidden>Тренер ответил на твой вопрос. Ответ ниже.</div><div id="cQs"></div>
 <div id="cTryP" hidden><h3>А если так?</h3><div id="cTryS">Сделай ход на доске: нажми на фигуру, потом на поле.</div><div class="res" id="cRes"></div>
 <div class="row"><button id="cReply">Сыграть ответ соперника</button><button id="cUndo">Ход назад</button><button id="cAsk2">Спросить тренера про эту позицию</button><button id="cBack" class="pri">Вернуться к разбору</button></div></div>
 <div id="cAskP" hidden><h3>Вопрос тренеру</h3><div class="note" id="cCtx"></div>
@@ -88,6 +89,24 @@ async function flush(){if(!CFG.url||window.claude)return;const a=loadQ();for(con
   try{await fetch(CFG.url,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({key:CFG.key,id:"chess-"+q.id,subject:"Шахматы: вопрос Кирилла тренеру",text})});q.sent=1;saveQ(a)}catch(e){break}}}
 $("cSend").onclick=()=>{stopRec();const text=$("cText").value.trim();if(text.length<3){$("cMsg").textContent="Сначала скажи или напиши вопрос.";return}
   const a=loadQ();a.push({id:String(Date.now()),text,page:document.title,file:location.pathname.split("/").pop()||"index.html",label:askCtx.label,fen:askCtx.fen,at:new Date().toLocaleString("ru-RU")});saveQ(a);flush();
-  $("cText").value="";$("cMsg").textContent="Вопрос отправлен. Тренер ответит позже, ответ появится на главной странице в разделе «Мои вопросы».";};
+  $("cText").value="";$("cMsg").textContent="Вопрос отправлен. Тренер ответит позже. Ответ появится на этой же странице под кнопками тренера, жёлтым цветом. Страницу можно не закрывать и продолжать разбор.";drawQs();};
 addEventListener("online",flush);flush();
+// ---------- my questions and answers, shown on the same page ----------
+let ANS={},seen=null;
+function drawQs(){const box=$("cQs");box.textContent="";const items={};loadQ().forEach(q=>items[q.id]={id:q.id,q:q.text});
+  Object.keys(ANS).forEach(id=>{items[id]=Object.assign(items[id]||{id,q:ANS[id].q},{a:ANS[id].a,sp:ANS[id].sp})});
+  Object.values(items).sort((x,y)=>Number(y.id)-Number(x.id)).slice(0,8).forEach(it=>{const d=document.createElement("div");d.className="qi";
+    const q=document.createElement("div");q.className="qq";q.textContent="Вопрос: "+(it.q||"");d.appendChild(q);
+    if(it.a){const a=document.createElement("div");a.className="qa";a.textContent=it.a;d.appendChild(a);
+      if(typeof window.speak==="function"){const b=document.createElement("button");b.textContent="Слушать ответ";b.style.marginTop="6px";b.onclick=()=>{if(window.speechSynthesis&&speechSynthesis.speaking){speechSynthesis.cancel()}else window.speak(it.sp||it.a)};d.appendChild(b)}}
+    else{const w=document.createElement("div");w.className="qw";w.textContent="Тренер ещё не ответил. Ответ появится здесь.";d.appendChild(w)}
+    box.appendChild(d)})}
+async function pollAns(){try{const r=await fetch("answers.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;ANS=(await r.json()).answers||{};
+  const ids=Object.keys(ANS).filter(id=>ANS[id].a);if(seen&&ids.some(id=>!seen.includes(id)))$("cNew").hidden=false;seen=ids;drawQs()}catch(e){}}
+drawQs();pollAns();setInterval(pollAns,60000);
+// ---------- remember where Kirill stopped on this page ----------
+const PKEY="pos:"+location.pathname;
+function savePos(){try{const p=typeof li!=="undefined"?{li,st}:{cur};localStorage.setItem(PKEY,JSON.stringify(p))}catch(e){}}
+try{const p=JSON.parse(localStorage.getItem(PKEY)||"null");if(p){if(typeof li!=="undefined"&&p.li>=0&&p.li<DATA.lines.length){li=p.li;st=Math.min(p.st,DATA.lines[li].s.length-1)}else if(typeof cur!=="undefined"&&typeof p.cur==="number"){cur=Math.min(p.cur,PL.length-1)}coachResume()}}catch(e){}
+addEventListener("click",()=>setTimeout(savePos,0));addEventListener("keydown",()=>setTimeout(savePos,0));
 })();
