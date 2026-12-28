@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Самопроверка сайта тренера</title>
+<link rel="icon" type="image/svg+xml" href="pieces/bN.svg">
+<style>
+body{margin:0;padding:16px;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f1ea;color:#23211d}
+h1{font-size:1.3rem;margin:0 0 6px}.k{color:#6d675c;font-size:.9rem}
+#st{font-weight:700;margin:10px 0;padding:10px;border-radius:8px;background:#fff3b0}
+#st.ok{background:#cfe9d4}#st.bad{background:#f6c9c4}
+li{margin:2px 0}.p{color:#2f6b4f}.f{color:#b3261e;font-weight:700}
+iframe{position:absolute;left:0;top:0;width:100%;height:900px;border:0;visibility:hidden;pointer-events:none}
+#wrap{position:relative;height:0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>Самопроверка сайта тренера</h1>
+<div class="k">Страница сама проверяет сайт в этом браузере. Ничего нажимать не нужно, подожди около минуты.</div>
+<div id="st">Идёт проверка...</div>
+<ol id="log"></ol>
+<div id="wrap"></div>
+<script src="config.js"></script>
+<script>
+const R=[],log=document.getElementById("log"),w=ms=>new Promise(r=>setTimeout(r,ms));
+function chk(name,ok,detail){R.push({name,ok:!!ok,detail:String(detail==null?"":detail).slice(0,160)});const li=document.createElement("li");li.className=ok?"p":"f";li.textContent=(ok?"OK: ":"ОШИБКА: ")+name+((!ok&&detail)?" ("+String(detail).slice(0,160)+")":"");log.appendChild(li)}
+async function until(fn,ms){const t=Date.now();while(Date.now()-t<ms){try{if(fn())return true}catch(e){}await w(250)}return false}
+function frame(src){return new Promise(res=>{const f=document.createElement("iframe");f.onload=()=>res(f);f.src=src+"?selftest="+Date.now();document.getElementById("wrap").appendChild(f)})}
+async function run(){
+  const errs=[];
+  chk("Память браузера (localStorage)",(()=>{try{localStorage.setItem("__t","1");localStorage.removeItem("__t");return true}catch(e){return false}})());
+  chk("Размеры в процентах от клетки (cqh)",window.CSS&&CSS.supports("width","1cqh"));
+  chk("Квадратная доска (aspect-ratio)",window.CSS&&CSS.supports("aspect-ratio","1/1"));
+  chk("Перетаскивание (pointer events)","PointerEvent" in window);
+  chk("Озвучка (speechSynthesis)","speechSynthesis" in window);
+  let ru=0;if(window.speechSynthesis){await until(()=>speechSynthesis.getVoices().length>0,3000);ru=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).length}
+  chk("Русский голос для озвучки",ru>0,"русских голосов: "+ru);
+  chk("Голосовой ввод (распознавание речи)",!!(window.SpeechRecognition||window.webkitSpeechRecognition),"в этом браузере вопрос можно только написать текстом");
+  try{const m=await import("./vendor/chess.js");chk("Библиотека правил шахмат",!!m.Chess)}catch(e){chk("Библиотека правил шахмат",false,e.message)}
+  try{const r=await fetch("answers.json?t="+Date.now(),{cache:"no-store"});chk("Файл с ответами тренера",r.ok,r.status)}catch(e){chk("Файл с ответами тренера",false,e.message)}
+  try{const r=await fetch("https://explorer.lichess.ovh/masters?topGames=0&moves=3&fen="+encodeURIComponent("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"));const j=await r.json();chk("База партий мастеров",r.ok&&j.moves.length>0,r.status)}catch(e){chk("База партий мастеров",false,e.message)}
+  // ----- prep page
+  let f=await frame("prep-chang.html"),W=f.contentWindow,D=f.contentDocument;W.addEventListener("error",e=>errs.push("prep: "+e.message));
+  const posKey="pos:"+W.location.pathname,savedPos=localStorage.getItem(posKey);
+  await until(()=>D.getElementById("coach"),8000);
+  chk("Подготовка: страница и панель тренера загрузились",!!D.getElementById("coach"));
+  const sq=D.querySelector("#board .sq"),rb=D.getElementById("board").getBoundingClientRect();
+  chk("Подготовка: доска квадратная",Math.abs(rb.width-rb.height)<2&&rb.width>200,Math.round(rb.width)+"x"+Math.round(rb.height));
+  const pc=D.querySelector("#board .pc"),bg=pc?W.getComputedStyle(pc).backgroundImage:"",pr=pc?pc.getBoundingClientRect():{width:0};
+  chk("Подготовка: фигуры картинками",bg.includes("pieces/")&&pr.width>10,bg.slice(0,40)+" "+Math.round(pr.width));
+  D.getElementById("bFirst").click();for(let i=0;i<3;i++)D.getElementById("bNext").click();
+  chk("Подготовка: листание ходов",D.querySelector("#chips .on")&&/f3/.test(D.querySelector("#chips .on").textContent),D.querySelector("#chips .on")&&D.querySelector("#chips .on").textContent);
+  const t0=Date.now(),eng=await until(()=>D.querySelectorAll("#cLines .ln").length>=3,40000);
+  chk("Движок: три линии появились",eng,D.getElementById("cLines").textContent.slice(0,80));
+  if(eng)chk("Движок: скорость загрузки",Date.now()-t0<20000,Math.round((Date.now()-t0)/1000)+" с");
+  const hum=await until(()=>/Партий мастеров|нет/.test(D.getElementById("cHum").textContent),10000);
+  chk("Панель «Как играли мастера»",hum,D.getElementById("cHum").textContent.slice(0,80));
+  D.getElementById("cTry").click();const tr=await until(()=>/Ход чёрных/.test(D.getElementById("cTryS").textContent),20000);
+  chk("«А если так?» запускается",tr,D.getElementById("cTryS").textContent);
+  if(tr){D.querySelector('#board [data-s="g8"]').click();D.querySelector('#board [data-s="f6"]').click();
+    const v=await until(()=>{const x=D.getElementById("cRes").textContent;return x.length>10&&!x.includes("Считаю")},30000);
+    chk("«А если так?» оценивает ход",v&&/Оценка/.test(D.getElementById("cRes").textContent),D.getElementById("cRes").textContent.slice(0,80));
+    // drag with synthetic pointer events (mouse only, skipped on touch screens)
+    if(navigator.maxTouchPoints>0&&innerWidth<900){}else try{const a=D.querySelector('#board [data-s="d2"]').getBoundingClientRect(),z=D.querySelector('#board [data-s="d4"]').getBoundingClientRect(),P=W.PointerEvent,o=(x,y)=>({bubbles:true,cancelable:true,clientX:x,clientY:y,pointerType:"mouse",button:0,pointerId:1});
+      D.querySelector('#board [data-s="d2"] .pc').dispatchEvent(new P("pointerdown",o(a.left+a.width/2,a.top+a.height/2)));
+      W.dispatchEvent(new P("pointermove",o(a.left+a.width/2,a.top+a.height/2-20)));W.dispatchEvent(new P("pointermove",o(z.left+z.width/2,z.top+z.height/2)));W.dispatchEvent(new P("pointerup",o(z.left+z.width/2,z.top+z.height/2)));
+      const dv=await until(()=>/^d4/.test(D.getElementById("cRes").textContent)&&!D.getElementById("cRes").textContent.includes("Считаю"),30000);
+      chk("Перетаскивание фигуры мышкой",dv,D.getElementById("cRes").textContent.slice(0,60))}catch(e){chk("Перетаскивание фигуры мышкой",false,e.message)}
+    D.getElementById("cBack").click()}
+  D.getElementById("cAsk").click();chk("«Вопрос тренеру»: окно открывается",!D.getElementById("cAskP").hidden);
+  D.getElementById("cSend").click();chk("«Вопрос тренеру»: пустой вопрос не отправляется",/Сначала/.test(D.getElementById("cMsg").textContent));
+  D.getElementById("cCancel").click();
+  if(savedPos===null)localStorage.removeItem(posKey);else localStorage.setItem(posKey,savedPos);f.remove();
+  // ----- review page
+  f=await frame("review-berube.html");W=f.contentWindow;D=f.contentDocument;W.addEventListener("error",e=>errs.push("review: "+e.message));
+  const pk2="pos:"+W.location.pathname,sp2=localStorage.getItem(pk2);
+  await until(()=>D.getElementById("coach"),8000);
+  D.getElementById("bFirst").click();for(let i=0;i<20;i++)D.getElementById("bNext").click();await w(300);
+  chk("Разбор: задание «найди ход» включается",/Найди ход/.test(D.getElementById("pill").textContent),D.getElementById("pill").textContent);
+  await w(1200);chk("Разбор: в задании нет подсказок движка",!/g2/.test(D.getElementById("cLines").textContent),D.getElementById("cLines").textContent.slice(0,60));
+  D.querySelector('#board [data-s="d5"]').click();D.querySelector('#board [data-s="g2"]').click();
+  chk("Разбор: верный ответ засчитывается",/Верно/.test(D.getElementById("txt").textContent),D.getElementById("txt").textContent.slice(0,60));
+  const bd=D.querySelector("#board .badge");D.getElementById("qn")&&D.getElementById("qn").click();await w(200);
+  const b2=D.querySelector("#board .badge"),br=b2?b2.getBoundingClientRect():{width:0};
+  chk("Разбор: значок качества хода на доске",br.width>8,Math.round(br.width));
+  const g=D.getElementById("graph").getBoundingClientRect();chk("Разбор: график оценки",g.width>100&&g.height>50,Math.round(g.width)+"x"+Math.round(g.height));
+  if(sp2===null)localStorage.removeItem(pk2);else localStorage.setItem(pk2,sp2);f.remove();
+  // ----- hub
+  f=await frame("index.html");D=f.contentDocument;await until(()=>D.querySelector(".ans")||/Вопросов пока нет/.test(D.getElementById("qs").textContent),6000);
+  chk("Главная: плитки и раздел вопросов",D.querySelectorAll("a.tile").length>=2&&!!D.getElementById("qs"));
+  const mb=D.querySelector(".mb .pc");chk("Главная: маленькая доска с фигурами",!mb||f.contentWindow.getComputedStyle(mb).backgroundImage.includes("pieces/"));f.remove();
+  chk("Ошибки скриптов на страницах",errs.length===0,errs.join("; "));
+  // ----- report
+  const bad=R.filter(r=>!r.ok),st=document.getElementById("st");
+  st.className=bad.length?"bad":"ok";st.textContent=bad.length?("Готово. Проблем: "+bad.length+" из "+R.length+". Отчёт отправлен."):("Готово. Все "+R.length+" проверок пройдены. Отчёт отправлен.");
+  const C=window.COACH_CFG||{},text=["Самопроверка сайта тренера","Браузер: "+navigator.userAgent,"Экран: "+innerWidth+"x"+innerHeight+", пикселей на точку "+devicePixelRatio,"Итог: "+(R.length-bad.length)+" из "+R.length,"",...R.map(r=>(r.ok?"OK   ":"FAIL ")+r.name+(r.detail?" | "+r.detail:""))].join("\n");
+  if(C.url){try{await fetch(C.url,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({key:C.key,id:"selftest-"+Date.now(),subject:"Шахматы: самопроверка сайта",text})})}catch(e){st.textContent+=" (Отправить отчёт не получилось, сделай снимок экрана.)"}}
+}
+run().catch(e=>{chk("Самопроверка упала",false,e.message);document.getElementById("st").className="bad";document.getElementById("st").textContent="Самопроверка остановилась с ошибкой. Сделай снимок экрана."});
+</script>
+</body>
+</html>
